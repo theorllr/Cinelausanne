@@ -74,7 +74,7 @@ def collect(c,days):
 def main():
     token=os.environ.pop('TMDB_TOKEN',None)
     now=datetime.now(ZONE)
-    days=[now.date()+timedelta(days=i) for i in range(7)]
+    days=[now.date()+timedelta(days=i) for i in range(28)]
     path=ROOT/'data.json'
     old=json.loads(path.read_text(encoding='utf8'))['days'] if path.exists() else {}
     fresh=[]
@@ -89,7 +89,7 @@ def main():
             print(f'::warning::Salle {c} indisponible ({type(e).__name__})')
     if os.getenv('CINEMAN_ALLOWED')=='true':
         from cineman import parse,URL
-        for d in days:
+        for d in days[:7]:
             try:
                 time.sleep(3)
                 res=requests.get(URL,params={'date':str(d)},timeout=25)

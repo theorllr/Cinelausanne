@@ -5,7 +5,7 @@ import os, re, time
 import requests
 from bs4 import BeautifulSoup
 
-URL = [None,None,'https://live.cinematheque.ch/?interval=week',
+URL = [None,None,'https://live.cinematheque.ch/?interval=all',
        'https://www.cinemabellevaux.ch/', 'https://cityclubpully.ch/',
        'https://lecinematographe.ch/', 'https://www.zinema.ch/agenda/',
        'https://www.cinetoile.ch/']
@@ -37,7 +37,7 @@ def row(c,d,title,h,href,meta='',room=''):
 def capitole(days):
     dates={f'{n} {MONTHS[d.month-1]}':d for d in days for n in (str(d.day),f'{d.day:02d}')}
     url=URL[2]
-    for _ in range(10):
+    for _ in range(40):
         s=get(url)
         if not s.select('main h3.italic'):raise ValueError('programme')
         for h in s.select('main h3.italic'):
@@ -46,11 +46,11 @@ def capitole(days):
                 cells=[txt(x) for x in tr.select('td')]
                 if not cells:continue
                 d=dates.get(' '.join(cells[0].split()[1:]))
-                if d and cells[2].startswith('CAP '):
+                if d and cells[2].startswith('CAP ') and cells[0].split()[0].lower().rstrip('.')=='lu ma me je ve sa di'.split()[d.weekday()]:
                     yield row(2,d,txt(h),cells[1],h.a['href'],txt(h.parent),cells[2])
         link=next((a['href'] for a in s.select('main a[href]') if txt(a)=='Suivant'),None)
         if not link:return
-        if not link.startswith('https://live.cinematheque.ch?interval=week&page='):raise ValueError('pagination')
+        if not link.startswith('https://live.cinematheque.ch?interval=all&page='):raise ValueError('pagination')
         url=link
         time.sleep(1)
     raise ValueError('pagination')

@@ -7,7 +7,9 @@ En cas de panne totale, la version déjà en ligne reste servie. Par cinéma
 et date, une absence de résultats conserve les horaires précédents marqués
 à vérifier. Une annulation complète peut donc rester visible. Vérifier les
 liens officiels avant le déplacement. Les programmes ne couvrent pas toujours
-la semaine complète. La date et les horaires suivent Europe/Zurich.
+les 28 jours proposés. Les flèches avancent ou reculent de sept jours.
+Les nombres sous les dates comptent les séances intégrées avant filtrage.
+« À confirmer » indique une absence de données et ne signifie pas que les salles sont fermées. La date et les horaires suivent Europe/Zurich.
 
 Audit du dépôt initial 5e518ea
 Le fichier de déploiement annoncé manquait. data.js ne contenait que 87

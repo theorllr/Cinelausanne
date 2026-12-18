@@ -9,7 +9,9 @@ from requests import ConnectionError
 
 def check():
     data=json.loads((ROOT/'data.json').read_text(encoding='utf8'))['days']
-    assert len(data)==7
+    from datetime import date,timedelta
+    start=date.fromisoformat(next(iter(data)))
+    assert list(data)==[str(start+timedelta(days=i)) for i in range(28)]
     rows=[r for d in data.values() for r in d['rows']]
     assert rows and all(r['date']==k and r['source'].startswith('https://') for k,d in data.items() for r in d['rows'])
     assert all(x['stale'] for d in merge(data,data,[],'').values() for x in d['rows'])
@@ -40,8 +42,15 @@ def ui(data):
             page.goto('http://127.0.0.1:'+str(server.server_port))
             page.wait_for_selector('#dates button')
             assert page.locator('#dates button').count()==7
+            assert page.locator('#week option').count()==4
+            assert page.is_disabled('#previous')
+            page.click('#next')
+            assert page.input_value('#week')=='1'
+            page.click('#previous')
+            assert page.input_value('#week')=='0'
             for i,d in enumerate(data.values()):
-                page.locator('#dates button').nth(i).click()
+                if i%7==0:page.select_option('#week',str(i//7))
+                page.locator('#dates button').nth(i%7).click()
                 assert page.locator('article').count()==len(d['rows'])
                 missing={0,1,5}-{r['c'] for r in d['rows']}
                 links=page.locator('#external a')
@@ -51,9 +60,11 @@ def ui(data):
                 for a in page.locator('.meta a[href*="themoviedb.org"]').all():
                     assert a.get_attribute('href').split('/')[-1].isdigit()
                 assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
-            i=max(range(7),key=lambda j:len(list(data.values())[j]['rows']))
+            assert page.is_disabled('#next')
+            i=max(range(28),key=lambda j:len(list(data.values())[j]['rows']))
             rows=list(data.values())[i]['rows']
-            page.locator('#dates button').nth(i).click()
+            page.select_option('#week',str(i//7))
+            page.locator('#dates button').nth(i%7).click()
             if not page.locator('#filters').evaluate('e=>e.open'):page.click('#filters summary')
             page.click('#none')
             assert not page.locator('article').count()

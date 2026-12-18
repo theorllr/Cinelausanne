@@ -17,12 +17,27 @@ try{
  const saved=JSON.parse(localStorage.getItem('cine-v3-cinemas'))
  if(Array.isArray(saved))checks.forEach(e=>e.checked=saved.includes(+e.value))
 }catch{}
+function selectDay(i){
+ if(i<0||i>=keys.length)return
+ day=i
+ dates();render()
+ $('dates').querySelector('.active').scrollIntoView({block:'nearest',inline:'nearest'})
+}
+$('previous').onclick=()=>selectDay(day-7)
+$('next').onclick=()=>selectDay(day+7)
 function dates(){
- $('dates').innerHTML=keys.map((k,i)=>{
+ const week=Math.floor(day/7),start=week*7
+ const short=i=>new Date(keys[i]+'T12:00Z').toLocaleDateString('fr-CH',{...zone,day:'numeric',month:'short'})
+ $('week').innerHTML=Array.from({length:4},(_,i)=>`<option value="${i}">${short(i*7)} – ${short(i*7+6)} ${keys[i*7+6].slice(0,4)}</option>`).join('')
+ $('week').value=String(week)
+ $('previous').disabled=week===0
+ $('next').disabled=week===3
+ $('dates').innerHTML=keys.slice(start,start+7).map((k,index)=>{
+  const i=start+index,n=data[k]?.rows.length||0
   const d=new Date(k+'T12:00Z')
-  return `<button class="${day===i?'active':''}" aria-pressed="${day===i}"><small>${i?d.toLocaleDateString('fr-CH',{...zone,weekday:'short'}):'Aujourd’hui'}</small>${d.toLocaleDateString('fr-CH',{...zone,day:'numeric',month:'short'})}</button>`
+  return `<button class="${day===i?'active':''}" aria-pressed="${day===i}"><small>${i?d.toLocaleDateString('fr-CH',{...zone,weekday:'short'}):'Aujourd’hui'}</small>${d.toLocaleDateString('fr-CH',{...zone,day:'numeric',month:'short'})}<small>${n?n+' séance'+(n>1?'s':''):'À confirmer'}</small></button>`
  }).join('')
- ;[...$('dates').children].forEach((b,i)=>b.onclick=()=>{day=i;dates();render()})
+ ;[...$('dates').children].forEach((b,i)=>b.onclick=()=>selectDay(start+i))
 }
 function render(){
  const list=data[keys[day]]?.rows||[]
@@ -66,7 +81,7 @@ function render(){
 async function refresh(){
  const start=today()
  if(keys[0]!==start)day=0
- keys=Array.from({length:7},(_,i)=>new Date(Date.parse(start+'T12:00Z')+i*86400000).toISOString().slice(0,10))
+ keys=Array.from({length:28},(_,i)=>new Date(Date.parse(start+'T12:00Z')+i*86400000).toISOString().slice(0,10))
  try{
   const res=await fetch('data.json',{cache:'no-store'})
   if(!res.ok)throw Error()
@@ -89,6 +104,7 @@ async function refresh(){
  dates();render()
 }
 document.querySelectorAll('input,select').forEach(e=>e.onchange=render)
+$('week').onchange=()=>selectDay(7*Number($('week').value)+day%7)
 $('search').oninput=render
 for(const id of ['all','none'])$(id).onclick=()=>{checks.forEach(e=>e.checked=id==='all');render()}
 refresh()
