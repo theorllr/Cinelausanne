@@ -16,6 +16,10 @@ remplacer une journée complète par une réponse partielle et ne distinguait
 pas les salles indisponibles. Le navigateur mélangeait heure locale et date
 suisse. La recherche Letterboxd ne garantissait ni identité ni note.
 
+Les liens OutNow ouvrent le programme du jour sélectionné pour les deux Pathé
+et Le Cinématographe. Ils ne reproduisent pas les séances sur le site.
+https://outnow.ch/fr/Feeds/ et https://outnow.ch/fr/Conditions/
+
 Sources consultées le 18 décembre 2026
 Les cinq programmes publics ci-dessous fournissent uniquement les faits
 nécessaires aux horaires. Aucun texte promotionnel ni visuel de cinéma

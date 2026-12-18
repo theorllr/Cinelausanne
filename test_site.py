@@ -32,6 +32,13 @@ def ui(data):
             for i,d in enumerate(data.values()):
                 page.locator('#dates button').nth(i).click()
                 assert page.locator('article').count()==len(d['rows'])
+                missing={0,1,5}-{r['c'] for r in d['rows']}
+                links=page.locator('#external a')
+                assert links.count()==len(missing)
+                for a in links.all():
+                    assert a.get_attribute('href').endswith('/'+list(data)[i]+'/#date')
+                for a in page.locator('.meta a[href*="themoviedb.org"]').all():
+                    assert a.get_attribute('href').split('/')[-1].isdigit()
                 assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
             i=max(range(7),key=lambda j:len(list(data.values())[j]['rows']))
             rows=list(data.values())[i]['rows']
@@ -39,6 +46,11 @@ def ui(data):
             if not page.locator('#filters').evaluate('e=>e.open'):page.click('#filters summary')
             page.click('#none')
             assert not page.locator('article').count()
+            assert page.locator('#external').is_hidden()
+            page.check('#cinemas input[value="0"]')
+            if not any(r['c']==0 for r in rows):
+                assert page.locator('#external a').count()==1
+                assert 'PatheFlon' in page.locator('#external a').get_attribute('href')
             page.click('#all')
             for field,key in [('lang','audio'),('subs','subs'),('year','year')]:
                 val=next((x[key] for x in rows if x[key]),None)

@@ -1,6 +1,7 @@
 'use strict'
 const cinemas=['Pathé Flon','Pathé Les Galeries','Cinémathèque suisse – Capitole','Cinéma Bellevaux','CityClub Pully','Le Cinématographe','Zinéma','Cinétoile Malley Lumière']
 const urls=["https://www.pathe.ch/fr/cinemas/cinema-pathe-flon","https://www.pathe.ch/fr/cinemas/cinema-pathe-les-galeries","https://live.cinematheque.ch/","https://www.cinemabellevaux.ch/programme-par-jour","https://cityclubpully.ch/","https://lecinematographe.ch/","https://www.zinema.ch/agenda/","https://www.cinetoile.ch/"]
+const externalVenues={0:'PatheFlon',1:'PatheLesGaleries',5:'LeCinematographe'}
 const $=id=>document.getElementById(id)
 const zone={timeZone:'Europe/Zurich'}
 const today=()=>new Date().toLocaleDateString('sv-SE',zone)
@@ -31,7 +32,12 @@ function render(){
  const current=new Date().toLocaleTimeString('fr-CH',{...zone,hour:'2-digit',minute:'2-digit',hourCycle:'h23'})
  const stale=x=>x.stale||Date.now()-Date.parse(x.updated)>7200000
  const covered=new Set(list.map(x=>x.c))
- $('coverage').open=!list.length||picked.every(c=>!covered.has(c))
+ const extra=picked.filter(c=>externalVenues[c]&&!covered.has(c))
+ const label=new Date(keys[day]+'T12:00Z').toLocaleDateString('fr-CH',{...zone,day:'numeric',month:'long'})
+ $('external').hidden=!extra.length
+ $('external').innerHTML='Horaires du '+label+' sur OutNow<br>'+extra.map(c=>
+   link('https://outnow.ch/fr/Programmes-cinema/Lausanne/'+externalVenues[c]+'/'+keys[day]+'/#date',cinemas[c])
+ ).join('')+'<small>Ces séances sont consultables séparément, selon les dates publiées. Les autres filtres s’appliquent uniquement à la liste ci-dessous.</small>'
  const last=data[keys[day]]?.updated
  $('status').textContent=(failed?'Chargement impossible. ':'')+(last?'Dernière actualisation le '+stamp(last)+' · '+covered.size+'/8 cinémas affichés.':'Aucun horaire confirmé pour cette date.')+(list.some(stale)?' Certaines séances proviennent d’une sauvegarde ou datent de plus de deux heures.':'')
  $('sources').innerHTML=cinemas.map((name,i)=>link(urls[i],name+(covered.has(i)?'':' · programme officiel'))).join(' ')
@@ -55,7 +61,7 @@ function render(){
   const info=[r.year,m&&link('https://www.themoviedb.org/movie/'+Number(m.id),'TMDB'),/^https:\/\/letterboxd\.com\/film\/[\w-]+\/$/.test(r.letterboxd)&&link(r.letterboxd,'Letterboxd'),Number.isFinite(r.rating)&&'Letterboxd '+esc(r.rating)+' / 5'].filter(Boolean).join(' · ')
   const times=g.map(x=>link(/^https:\/\//.test(x.source)?x.source:urls[x.c],[filmMode&&x.t,cinemas[x.c],x.room,x.l||x.audio,'ST '+x.subs,stale(x)&&'À vérifier · '+stamp(x.updated)].filter(Boolean).join(' · '))).join('')
   return `<article class="session ${poster?'':'noimage'}"><div class="time">${esc(r.t)}</div>${poster}<div><div class="film">${esc(r.name)}</div><div class="meta">${info}</div>${m?.overview?'<details><summary>Synopsis</summary>'+esc(m.overview)+'</details>':''}<div class="${filmMode?'group-times':'meta'}">${times}</div></div></article>`
- }).join('')||'<p>'+(list.length?'Aucune séance ne correspond aux filtres.':'Consulte les programmes officiels ci-dessus.')+'</p>'
+ }).join('')||'<p>'+(extra.length&&picked.every(c=>!covered.has(c))?'Consulte les horaires de la date choisie sur OutNow.':list.length?'Aucune séance ne correspond aux filtres.':'Consulte les programmes officiels ci-dessus.')+'</p>'
 }
 async function refresh(){
  const start=today()

@@ -32,8 +32,7 @@ def merge(days,old,fresh,now):
         data[d]={'rows':list(unique.values()),'updated':max((x['updated'] for x in rows),default=None)}
     return data
 
-def metadata(data,old):
-    token=os.getenv('TMDB_TOKEN')
+def metadata(data,old,token):
     cache={(x['name'],x['year']):x['tmdb'] for day in old.values() for x in day['rows'] if x.get('tmdb')}
     for day in data.values():
         for x in day['rows']:
@@ -59,6 +58,7 @@ def metadata(data,old):
             if cache.get(key):x['tmdb']=cache[key]
 
 def main():
+    token=os.environ.pop('TMDB_TOKEN',None)
     now=datetime.now(ZONE)
     days=[now.date()+timedelta(days=i) for i in range(7)]
     path=ROOT/'data.json'
@@ -91,10 +91,14 @@ def main():
             except Exception:print(f'::warning::Cineman indisponible le {d}')
     if not fresh:raise SystemExit('Aucune réponse valide, publication annulée')
     data=merge(days,old,fresh,now.isoformat())
-    metadata(data,old)
+    metadata(data,old,token)
+    films={x['tmdb']['id'] for day in data.values() for x in day['rows'] if x.get('tmdb')}
+    print('Films identifiés sur TMDB',len(films))
     for d,day in data.items():print(d,len(day['rows']))
     tmp=path.with_suffix('.tmp')
     tmp.write_text(json.dumps({'days':data},ensure_ascii=False),encoding='utf8')
+    if token and token in tmp.read_text(encoding='utf8'):
+        raise SystemExit('Publication refusée')
     tmp.replace(path)
 
 if __name__=='__main__':main()
