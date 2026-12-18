@@ -1,7 +1,53 @@
-CINÉLAUSANNE — déploiement GitHub Pages
-1. Créer un dépôt GitHub public, branche main. Importer tous les fichiers, y compris .github/workflows/update.yml (fichier caché sur Mac).
-2. Settings > Pages > Source : GitHub Actions.
-3. Vérifier les droits de récupération automatisée auprès de Cineman. Une fois autorisé : Settings > Secrets and variables > Actions > Variables : CINEMAN_ALLOWED = true.
-4. Actions > Actualiser et publier > Run workflow. Vérifier les logs des sept dates et ouvrir l'adresse Pages affichée.
-Le workflow est prévu toutes les heures (minute 17), sans garantie de ponctualité GitHub. Sans autorisation, aucune requête automatique n'est envoyée.
-Le jeu de données fourni est historique (14 décembre 2026), pas une programmation actuelle. Les dates absentes sont signalées. Les notes Letterboxd et TMDB restent à intégrer. Ne pas considérer le site comme validé avant comparaison avec les sources officielles.
+cinélausanne. — exploitation
+
+https://theorllr.github.io/Cinelausanne/
+GitHub Actions > Actualiser et publier > Run workflow relance la collecte.
+Exécution prévue à la minute 17 de chaque heure, avec retards possibles.
+En cas de panne totale, la version déjà en ligne reste servie. Par cinéma
+et date, une absence de résultats conserve les horaires précédents marqués
+à vérifier. Une annulation complète peut donc rester visible. Vérifier les
+liens officiels avant le déplacement. Les programmes ne couvrent pas toujours
+la semaine complète. La date et les horaires suivent Europe/Zurich.
+
+Audit du dépôt initial 5e518ea
+Le fichier de déploiement annoncé manquait. data.js ne contenait que 87
+séances du 14 décembre 2026. Le collecteur dépendait de Cineman, pouvait
+remplacer une journée complète par une réponse partielle et ne distinguait
+pas les salles indisponibles. Le navigateur mélangeait heure locale et date
+suisse. La recherche Letterboxd ne garantissait ni identité ni note.
+
+Sources consultées le 18 décembre 2026
+Les cinq programmes publics ci-dessous fournissent uniquement les faits
+nécessaires aux horaires. Aucun texte promotionnel ni visuel de cinéma
+n'est repris. Aucune licence ouverte explicite identifiée. Un robots.txt
+ne vaut pas autorisation. Revoir la réutilisation avec chaque exploitant.
+https://live.cinematheque.ch/?interval=week
+https://www.cinemabellevaux.ch/
+https://cityclubpully.ch/
+https://www.zinema.ch/agenda/
+https://www.cinetoile.ch/
+https://www.cinetoile.ch/terms/CONDITIONS-GENERALES-DE-VENTE.pdf
+
+Pathé Flon et Les Galeries restent accessibles par lien uniquement.
+https://www.pathe.ch/fr/news/mentions-legales
+Ne définir les variables Actions suivantes à true qu'après accord écrit
+couvrant collecte horaire et republication, puis vérifier les résultats.
+CINEMATOGRAPHE_ALLOWED — https://lecinematographe.ch/conditions-generales
+CINEMAN_ALLOWED — https://www.cineman.ch/fr/info/agb/
+Le parseur Cineman initial est conservé à titre expérimental. Préférer
+un flux fourni sous licence par https://www.cinergy.ch/b2b-solutions.html
+
+TMDB facultatif — créer un secret Actions TMDB_TOKEN (jeton de lecture).
+Jamais dans les fichiers ni les variables publiques. Correspondance unique
+par titre et année, sinon aucune fiche. Vérifier les crédits après activation.
+https://developer.themoviedb.org/docs/faq
+Letterboxd ne fournit pas d'accès personnel standard. Aucun remplacement
+par les votes TMDB. https://letterboxd.com/api-beta/access/
+
+Tests en local avec Python 3.12, dans le dossier du projet
+python -m pip install -r requirements.txt
+python -m playwright install chromium
+python update.py
+python test_site.py --ui
+python -m http.server 8000 --bind 127.0.0.1
+Ouvrir http://127.0.0.1:8000/ . Sous Windows les tests utilisent Edge.

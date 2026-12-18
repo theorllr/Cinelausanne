@@ -1,0 +1,6 @@
+__pycache__/
+data.json
+*.tmp
+.env*
+.venv/
+public/

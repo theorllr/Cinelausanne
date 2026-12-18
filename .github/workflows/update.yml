@@ -1,0 +1,66 @@
+name: Actualiser et publier
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: cinelausanne-pages
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+          cache: pip
+      - run: |
+          python -m pip install -r requirements.txt
+          python -m playwright install --with-deps chromium --only-shell
+      - uses: actions/cache/restore@v6
+        with:
+          path: data.json
+          key: seances-v1-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: seances-v1-
+      - name: Reprendre la dernière publication si le cache manque
+        run: |
+          if [ ! -s data.json ]; then
+            curl --max-time 20 -fsS https://theorllr.github.io/Cinelausanne/data.json -o previous.json && mv previous.json data.json || true
+          fi
+      - name: Collecter les horaires
+        env:
+          CINEMAN_ALLOWED: ${{ vars.CINEMAN_ALLOWED }}
+          CINEMATOGRAPHE_ALLOWED: ${{ vars.CINEMATOGRAPHE_ALLOWED }}
+          TMDB_TOKEN: ${{ secrets.TMDB_TOKEN }}
+        run: python update.py
+      - run: |
+          python test_site.py --ui
+          mkdir public
+          cp index.html app.js data.json public/
+      - uses: actions/cache/save@v6
+        with:
+          path: data.json
+          key: seances-v1-${{ github.run_id }}-${{ github.run_attempt }}
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: public
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v5

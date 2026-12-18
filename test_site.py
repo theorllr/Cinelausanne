@@ -1,0 +1,70 @@
+"""Essais sur les horaires collectés, sans données inventées."""
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from threading import Thread
+import json,os,sys
+from playwright.sync_api import sync_playwright
+from update import merge,ROOT
+
+def check():
+    data=json.loads((ROOT/'data.json').read_text(encoding='utf8'))['days']
+    assert len(data)==7
+    rows=[r for d in data.values() for r in d['rows']]
+    assert rows and all(r['date']==k and r['source'].startswith('https://') for k,d in data.items() for r in d['rows'])
+    assert all(x['stale'] for d in merge(data,data,[],'').values() for x in d['rows'])
+    first=rows[0]['c']
+    partial=merge(data,data,[x for x in rows if x['c']!=first],rows[0]['updated'])
+    assert all(r['stale']==(r['c']==first) for d in partial.values() for r in d['rows'])
+    print('Sauvegarde et dates OK')
+    return data
+
+def ui(data):
+    server=ThreadingHTTPServer(('127.0.0.1',0),SimpleHTTPRequestHandler)
+    Thread(target=server.serve_forever,daemon=True).start()
+    with sync_playwright() as p:
+        b=p.chromium.launch(channel='msedge' if os.name=='nt' else None)
+        for width in [360,1280]:
+            page=b.new_page(viewport={'width':width,'height':800},timezone_id='America/New_York')
+            errors=[]
+            page.on('pageerror',lambda e:errors.append(str(e)))
+            page.goto('http://127.0.0.1:'+str(server.server_port))
+            page.wait_for_selector('#dates button')
+            assert page.locator('#dates button').count()==7
+            for i,d in enumerate(data.values()):
+                page.locator('#dates button').nth(i).click()
+                assert page.locator('article').count()==len(d['rows'])
+                assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+            i=max(range(7),key=lambda j:len(list(data.values())[j]['rows']))
+            rows=list(data.values())[i]['rows']
+            page.locator('#dates button').nth(i).click()
+            page.click('#none')
+            assert not page.locator('article').count()
+            page.click('#all')
+            for field,key in [('lang','audio'),('subs','subs'),('year','year')]:
+                val=next((x[key] for x in rows if x[key]),None)
+                if not val:continue
+                page.select_option('#'+field,str(val))
+                assert page.locator('article').count()==sum(x[key]==val for x in rows)
+                page.select_option('#'+field,'all')
+            page.fill('#from','17:00')
+            page.fill('#to','20:00')
+            assert page.locator('article').count()==sum('17:00'<=x['t']<='20:00' for x in rows)
+            page.fill('#from','00:00')
+            page.fill('#to','23:59')
+            page.select_option('#sort','desc')
+            assert page.locator('.time').all_text_contents()==sorted([x['t'] for x in rows],reverse=True)
+            page.select_option('#sort','title')
+            assert page.evaluate("Array.from(document.querySelectorAll('.film'),e=>e.textContent).every((v,i,a)=>!i||a[i-1].localeCompare(v,'fr',{sensitivity:'base'})<=0)")
+            page.fill('#search',rows[0]['name'])
+            assert page.locator('article').count()
+            page.fill('#search','')
+            page.select_option('#mode','film')
+            assert page.locator('.group-times a').count()==len(rows)
+            assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+            assert not errors,errors
+            print(width,'OK')
+        b.close()
+    server.shutdown()
+
+if __name__=='__main__':
+    data=check()
+    if '--ui' in sys.argv:ui(data)
