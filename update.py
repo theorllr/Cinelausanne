@@ -3,7 +3,7 @@ from datetime import datetime,timedelta
 from zoneinfo import ZoneInfo
 from pathlib import Path
 import os,json,re,time,requests
-from sources import capitole,bellevaux,city,interactive
+from sources import capitole,bellevaux,bellevaux_upcoming,city,interactive
 
 ROOT=Path(__file__).resolve().parent
 ZONE=ZoneInfo('Europe/Zurich')
@@ -87,6 +87,16 @@ def main():
             fresh.extend(results)
         except Exception as e:
             print(f'::warning::Salle {c} indisponible ({type(e).__name__})')
+    # La page « Prochainement » donne parfois des horaires au-delà du mardi.
+    # Attendre au moins dix secondes entre deux requêtes au Bellevaux.
+    time.sleep(10)
+    try:
+        current={r['date'] for r in fresh if r['c']==3}
+        upcoming=[r for r in bellevaux_upcoming(days) if r['date'] not in current]
+        fresh.extend(upcoming)
+        print('Bellevaux à venir',len(upcoming))
+    except Exception as error:
+        print(f'::warning::Bellevaux à venir indisponible ({type(error).__name__})')
     if os.getenv('CINEMAN_ALLOWED')=='true':
         from cineman import parse,URL
         for d in days[:7]:

@@ -62,12 +62,24 @@ def bellevaux(days):
         if not week:raise ValueError('semaine')
         end=datetime.strptime('-'.join(week.groups()[2:]),'%d-%m-%Y').date()
         times=txt(block.select_one('.block-default-overtitle'))
+        if times.startswith('Prochaines dates') and ':' not in times:continue
         for part in times.split('|'):
             match=re.match(r'(Lu|Ma|Me|Je|Ve|Sa|Di) à (\d\d:\d\d)',part.strip())
             if not match or len(re.findall(r'\d+:\d+',part))!=1:raise ValueError('jour')
             for d in days:
                 if 0<=(end-d).days<7 and 'Lu Ma Me Je Ve Sa Di'.split()[d.weekday()]==match[1]:
                     yield row(3,d,txt(block.h3),match[2],href,txt(block.select_one('.visible-xs')))
+
+def bellevaux_upcoming(days):
+    for block in get(URL[3]+'prochainement').select('.block-default:has(h3)'):
+        times=txt(block.select_one('.block-default-overtitle'))
+        if ':' not in times:continue
+        for part in times.split('|'):
+            match=re.fullmatch(r'(Lu|Ma|Me|Je|Ve|Sa|Di) (\d\d)\.(\d\d) à (\d\d:\d\d)',part.strip())
+            if not match:raise ValueError('date future')
+            for d in days:
+                if (d.day,d.month)==(int(match[2]),int(match[3])) and 'Lu Ma Me Je Ve Sa Di'.split()[d.weekday()]==match[1]:
+                    yield row(3,d,txt(block.h3),match[4],block.h3.parent['href'],txt(block.select_one('.visible-xs')))
 
 def city(days):
     s=get(URL[4])
