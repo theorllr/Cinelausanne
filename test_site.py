@@ -3,7 +3,9 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from threading import Thread
 import json,os,sys
 from playwright.sync_api import sync_playwright
-from update import merge,ROOT
+from update import merge,ROOT,collect
+from unittest.mock import patch
+from requests import ConnectionError
 
 def check():
     data=json.loads((ROOT/'data.json').read_text(encoding='utf8'))['days']
@@ -11,6 +13,15 @@ def check():
     rows=[r for d in data.values() for r in d['rows']]
     assert rows and all(r['date']==k and r['source'].startswith('https://') for k,d in data.items() for r in d['rows'])
     assert all(x['stale'] for d in merge(data,data,[],'').values() for x in d['rows'])
+    real=[r for r in rows if r['c']==3]
+    with patch('update.time.sleep') as pause, patch('update.bellevaux',side_effect=[ConnectionError(),real]) as source:
+        assert collect(3,list(data))==real and source.call_count==2
+        pause.assert_called_once_with(15)
+    with patch('update.city',side_effect=ValueError()) as source:
+        try:collect(4,list(data))
+        except ValueError:pass
+        else:raise AssertionError('Format invalide accepté')
+        assert source.call_count==1
     first=rows[0]['c']
     partial=merge(data,data,[x for x in rows if x['c']!=first],rows[0]['updated'])
     assert all(r['stale']==(r['c']==first) for d in partial.values() for r in d['rows'])

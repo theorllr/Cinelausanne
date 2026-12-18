@@ -57,6 +57,20 @@ def metadata(data,old,token):
                     token=None
             if cache.get(key):x['tmdb']=cache[key]
 
+def collect(c,days):
+    fn={2:capitole,3:bellevaux,4:city}.get(c)
+    for attempt in range(2):
+        try:
+            return list(fn(days) if fn else interactive(c,days))
+        except Exception as error:
+            temporary=isinstance(error,(requests.ConnectionError,requests.Timeout)) or type(error).__name__=='TimeoutError'
+            if isinstance(error,requests.HTTPError) and error.response is not None:
+                temporary=error.response.status_code in (502,503,504) and 'Retry-After' not in error.response.headers
+            if attempt or not temporary:raise
+            print(f'Salle {c} : deuxième tentative dans 15 secondes',flush=True)
+            time.sleep(15)
+
+
 def main():
     token=os.environ.pop('TMDB_TOKEN',None)
     now=datetime.now(ZONE)
@@ -67,8 +81,7 @@ def main():
     for c in [2,3,4,6,7,5]:
         if c==5 and os.getenv('CINEMATOGRAPHE_ALLOWED')!='true':continue
         try:
-            fn={2:capitole,3:bellevaux,4:city}.get(c)
-            results=list(fn(days) if fn else interactive(c,days))
+            results=collect(c,days)
             if not results:raise ValueError('programme vide')
             print('Salle',c,len(results),flush=True)
             fresh.extend(results)
