@@ -36,6 +36,7 @@ def ui(data):
             i=max(range(7),key=lambda j:len(list(data.values())[j]['rows']))
             rows=list(data.values())[i]['rows']
             page.locator('#dates button').nth(i).click()
+            if not page.locator('#filters').evaluate('e=>e.open'):page.click('#filters summary')
             page.click('#none')
             assert not page.locator('article').count()
             page.click('#all')
@@ -45,6 +46,9 @@ def ui(data):
                 page.select_option('#'+field,str(val))
                 assert page.locator('article').count()==sum(x[key]==val for x in rows)
                 page.select_option('#'+field,'all')
+            page.check('#original')
+            assert page.locator('article').count()==sum(bool(x['original']) for x in rows)
+            page.uncheck('#original')
             page.fill('#from','17:00')
             page.fill('#to','20:00')
             assert page.locator('article').count()==sum('17:00'<=x['t']<='20:00' for x in rows)

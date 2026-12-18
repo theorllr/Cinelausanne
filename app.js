@@ -10,6 +10,7 @@ const esc=x=>String(x).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll
 const link=(url,label)=>'<a target="_blank" rel="noopener noreferrer" href="'+esc(url)+'">'+esc(label)+' ↗</a>'
 let data={},keys=[],day=0,failed=false
 $('cinemas').innerHTML=cinemas.map((c,i)=>`<label><input type="checkbox" value="${i}" checked>${c}</label>`).join('')
+$('filters').open=!matchMedia('(max-width:650px)').matches
 const checks=[...$('cinemas').querySelectorAll('input')]
 try{
  const saved=JSON.parse(localStorage.getItem('cine-v3-cinemas'))
@@ -26,9 +27,11 @@ function render(){
  const list=data[keys[day]]?.rows||[]
  const picked=checks.filter(x=>x.checked).map(x=>+x.value)
  try{localStorage.setItem('cine-v3-cinemas',JSON.stringify(picked))}catch{}
+ $('coverage').querySelector('summary').textContent='Consulter les 8 programmes officiels'
  const current=new Date().toLocaleTimeString('fr-CH',{...zone,hour:'2-digit',minute:'2-digit',hourCycle:'h23'})
  const stale=x=>x.stale||Date.now()-Date.parse(x.updated)>7200000
  const covered=new Set(list.map(x=>x.c))
+ $('coverage').open=!list.length||picked.every(c=>!covered.has(c))
  const last=data[keys[day]]?.updated
  $('status').textContent=(failed?'Chargement impossible. ':'')+(last?'Dernière actualisation le '+stamp(last)+' · '+covered.size+'/8 cinémas affichés.':'Aucun horaire confirmé pour cette date.')+(list.some(stale)?' Certaines séances proviennent d’une sauvegarde ou datent de plus de deux heures.':'')
  $('sources').innerHTML=cinemas.map((name,i)=>link(urls[i],name+(covered.has(i)?'':' · programme officiel'))).join(' ')

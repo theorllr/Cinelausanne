@@ -38,7 +38,8 @@ def metadata(data,old):
     for day in data.values():
         for x in day['rows']:
             key=x['name'],x['year']
-            if not key[1] or not token:continue
+            if not key[1]:continue
+            if not token and key not in cache:continue
             if key not in cache:
                 try:
                     res=requests.get('https://api.themoviedb.org/3/search/movie',

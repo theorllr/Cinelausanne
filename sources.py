@@ -35,7 +35,7 @@ def row(c,d,title,h,href,meta='',room=''):
                 audio=audio,subs=sub,original=vo,l=meta if c==7 else '')
 
 def capitole(days):
-    dates={f'{d.day} {MONTHS[d.month-1]}':d for d in days}
+    dates={f'{n} {MONTHS[d.month-1]}':d for d in days for n in (str(d.day),f'{d.day:02d}')}
     url=URL[2]
     for _ in range(10):
         s=get(url)
@@ -64,7 +64,7 @@ def bellevaux(days):
         times=txt(block.select_one('.block-default-overtitle'))
         for part in times.split('|'):
             match=re.match(r'(Lu|Ma|Me|Je|Ve|Sa|Di) à (\d\d:\d\d)',part.strip())
-            if not match:raise ValueError('jour')
+            if not match or len(re.findall(r'\d+:\d+',part))!=1:raise ValueError('jour')
             for d in days:
                 if 0<=(end-d).days<7 and 'Lu Ma Me Je Ve Sa Di'.split()[d.weekday()]==match[1]:
                     yield row(3,d,txt(block.h3),match[2],href,txt(block.select_one('.visible-xs')))
@@ -74,7 +74,7 @@ def city(days):
     for a in s.select('article.film .sf-jour'):
         film=a.find_parent('article')
         for d in days:
-            if d.strftime('%d.%m') in txt(a) and s.select_one(f'[data-jour="{d}"]'):
+            if re.search(rf'(?<![0-9])0?{d.day}\.0?{d.month}(?![0-9])',txt(a)) and s.select_one(f'[data-jour="{d}"]'):
                 yield row(4,d,txt(film.h3),txt(a.parent.select_one('.sf-heure')),a.parent['href'],
                           txt(film.select_one('.meta') or film.h3))
 
