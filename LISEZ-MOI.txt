@@ -1,0 +1,7 @@
+CINÉLAUSANNE — déploiement GitHub Pages
+1. Créer un dépôt GitHub public, branche main. Importer tous les fichiers, y compris .github/workflows/update.yml (fichier caché sur Mac).
+2. Settings > Pages > Source : GitHub Actions.
+3. Vérifier les droits de récupération automatisée auprès de Cineman. Une fois autorisé : Settings > Secrets and variables > Actions > Variables : CINEMAN_ALLOWED = true.
+4. Actions > Actualiser et publier > Run workflow. Vérifier les logs des sept dates et ouvrir l'adresse Pages affichée.
+Le workflow est prévu toutes les heures (minute 17), sans garantie de ponctualité GitHub. Sans autorisation, aucune requête automatique n'est envoyée.
+Le jeu de données fourni est historique (14 décembre 2026), pas une programmation actuelle. Les dates absentes sont signalées. Les notes Letterboxd et TMDB restent à intégrer. Ne pas considérer le site comme validé avant comparaison avec les sources officielles.
